@@ -1,5 +1,9 @@
 # OneSampleMR (development version)
 
+* New `fitted()`, `residuals()`, and `predict()` methods for the objects returned by `tsps()` and `tsri()` (see `?"tsps-tsri-predict"`). `predict()` with `newdata` applies the first stage coefficients to the instruments and covariates in `newdata` (and for `tsri()` also uses the exposure) and returns predictions on the response or link scale. The fitted objects now also contain the outcome, fitted values, residuals, and linear predictors.
+
+* New `summary()` methods for the objects returned by `ivxtile()`, `ivmw()`, and `fsw()`. The summary for `ivxtile()` adds Cochran's Q test of heterogeneity of the estimates across the quantile groups and a test of trend in the estimates with the median exposure.
+
 * All the functions now check their inputs and give informative error messages, for example when the formula does not specify any instruments, there are fewer instruments than exposures, `data` is not a data frame, a variable in the formula is not in `data`, the outcome or an exposure is not numeric, there are no complete observations, `t0` is not numeric, or the `estimator`, `nq`, `window`, or `step` arguments of `ivxtile()` and `ivmw()` are invalid. The `formula` argument must now be a formula rather than a character string. `fsw()` gives a clear error for unsupported model objects.
 
 * `ivxtile()` and `ivmw()` now give a warning, including the first error message, when the estimator fails in some of the quantile groups or windows.
