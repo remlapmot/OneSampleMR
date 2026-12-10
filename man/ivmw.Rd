@@ -4,6 +4,8 @@
 \alias{ivmw}
 \alias{print.ivmw}
 \alias{plot.ivmw}
+\alias{summary.ivmw}
+\alias{print.summary.ivmw}
 \title{Moving Window Estimation}
 \usage{
 ivmw(
@@ -27,6 +29,10 @@ ivmw(
   legend = "topleft",
   ...
 )
+
+\method{summary}{ivmw}(object, ...)
+
+\method{print}{summary.ivmw}(x, digits = max(3, getOption("digits") - 3), ...)
 }
 \arguments{
 \item{formula, instruments}{formula specification(s) of the model, as for
@@ -63,6 +69,8 @@ limits, extended upwards to leave space for the legend.}
 
 \item{legend}{the position of the legend, as for \code{\link[graphics:legend]{graphics::legend()}}, or
 \code{NULL} for no legend.}
+
+\item{object}{an object of class \code{"ivmw"}.}
 }
 \value{
 An object of class \code{"ivmw"}, a data frame with one row for each
@@ -90,6 +98,11 @@ ordered by its residuals. The estimator is then fitted in windows of
 The approach relies on the same additional assumption as \code{\link[=ivxtile]{ivxtile()}},
 that the effect of the instruments on the exposure is the same in each
 window (Burgess, 2023).
+
+The \code{summary()} method for \code{"ivmw"} objects describes the
+windows and the range of the estimates. Because the windows overlap, the
+estimates are not independent, so no tests of heterogeneity or trend are
+given; use \code{\link[=ivxtile]{ivxtile()}} for these.
 }
 \examples{
 set.seed(12345)

@@ -559,6 +559,51 @@ fsw_wald_test <- function(restricted, unrestricted, nendog) {
 }
 
 
+#' @rdname fsw
+#' @param object an object of class `"fsw"`.
+#' @details The `summary()` method for `"fsw"` objects reports the
+#' conditional F-statistics together with the numbers of observations,
+#' exposures (K), and excluded instruments (L), and notes that the
+#' statistics can be compared with the Stock and Yogo (2005) critical values
+#' for a single endogenous variable with L - K + 1 instruments.
+#' @export
+summary.fsw <- function(object, ...) {
+  res <- list(
+    fswres = object$fswres,
+    n = object$n,
+    nendog = object$nendog,
+    ninstruments = unname(object$fswres[1, "d.f."]) + object$nendog - 1
+  )
+  class(res) <- "summary.fsw"
+  res
+}
+
+#' @rdname fsw
+#' @export
+print.summary.fsw <- function(x, digits = getOption("digits"), ...) {
+  cat("\nModel sample size: ", x$n, "\n")
+  cat("Number of exposures (K): ", x$nendog, "\n")
+  cat("Number of excluded instruments (L): ", x$ninstruments, "\n")
+  cat("\nSanderson-Windmeijer conditional F-statistics:\n")
+  stats::printCoefmat(
+    x$fswres,
+    cs.ind = 2L:3L,
+    tst.ind = 1L,
+    has.Pvalue = TRUE,
+    P.values = TRUE,
+    digits = digits,
+    ...
+  )
+  cat(
+    "\nThe conditional F-statistics can be compared with the Stock and Yogo",
+    "(2005)\ncritical values for a single endogenous variable with",
+    "L - K + 1 =",
+    x$ninstruments - x$nendog + 1,
+    "instruments.\n\n"
+  )
+  invisible(x)
+}
+
 #' S3 method for class 'fsw'
 #' @param x an object of class "[fsw]".
 #' @param digits minimal number of significant digits, see print.default.

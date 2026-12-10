@@ -408,3 +408,141 @@ nonlinear_plot <- function(x, xlab, ylab, ylim, legend, ...) {
   }
   invisible(x)
 }
+
+#' @rdname ivxtile
+#' @param object an object of class `"ivxtile"`.
+#' @details The `summary()` method for `"ivxtile"` objects reports, in
+#' addition to the estimates, two tests based on the estimates in the
+#' quantile groups, which are independent because the groups are disjoint:
+#' Cochran's Q test of heterogeneity of the estimates across the groups, and
+#' a test of trend, the slope of the inverse-variance weighted regression of
+#' the estimates on the median exposure in each group (Burgess et al.,
+#' 2014). Groups in which the estimator failed are omitted.
+#' @export
+summary.ivxtile <- function(object, ...) {
+  ok <- !is.na(object$beta) & !is.na(object$se) & object$se > 0
+  beta <- object$beta[ok]
+  w <- 1 / object$se[ok]^2
+  k <- sum(ok)
+  heterogeneity <- NULL
+  trend <- NULL
+  if (k >= 2) {
+    pooled <- sum(w * beta) / sum(w)
+    q <- sum(w * (beta - pooled)^2)
+    heterogeneity <- c(Q = q, df = k - 1, p = stats::pchisq(q, k - 1, lower.tail = FALSE))
+    m <- cbind(1, object$medexposure[ok])
+    v <- solve(crossprod(m, w * m))
+    slope <- drop(v %*% crossprod(m, w * beta))[2]
+    se <- sqrt(v[2, 2])
+    trend <- c(
+      Estimate = slope,
+      `Std. Error` = se,
+      `z value` = slope / se,
+      `Pr(>|z|)` = 2 * stats::pnorm(-abs(slope / se))
+    )
+  }
+  res <- list(
+    estimates = as.data.frame(object),
+    par = attr(object, "par"),
+    heterogeneity = heterogeneity,
+    trend = trend
+  )
+  class(res) <- "summary.ivxtile"
+  res
+}
+
+#' @rdname ivxtile
+#' @export
+print.summary.ivxtile <- function(
+  x,
+  digits = max(3, getOption("digits") - 3),
+  ...
+) {
+  cat(
+    "\nEstimates of", x$par,
+    "within quantiles of the first stage residuals:\n\n"
+  )
+  print(x$estimates, digits = digits, row.names = FALSE)
+  if (!is.null(x$heterogeneity)) {
+    cat(
+      "\nCochran's Q test of heterogeneity across the quantile groups:\nQ = ",
+      format(x$heterogeneity[["Q"]], digits = digits),
+      " on ",
+      x$heterogeneity[["df"]],
+      " degrees of freedom, p-value: ",
+      format.pval(x$heterogeneity[["p"]], digits = digits),
+      "\n",
+      sep = ""
+    )
+    cat(
+      "\nTest of trend (inverse-variance weighted regression of the",
+      "estimates on the median exposure):\n"
+    )
+    stats::printCoefmat(
+      matrix(x$trend, nrow = 1, dimnames = list("slope", names(x$trend))),
+      digits = digits,
+      ...
+    )
+  }
+  cat("\n")
+  invisible(x)
+}
+
+#' @rdname ivmw
+#' @param object an object of class `"ivmw"`.
+#' @details The `summary()` method for `"ivmw"` objects describes the
+#' windows and the range of the estimates. Because the windows overlap, the
+#' estimates are not independent, so no tests of heterogeneity or trend are
+#' given; use [ivxtile()] for these.
+#' @export
+summary.ivmw <- function(object, ...) {
+  ok <- !is.na(object$beta)
+  res <- list(
+    estimates = as.data.frame(object),
+    par = attr(object, "par"),
+    nwindows = nrow(object),
+    window = object$n[1],
+    step = if (nrow(object) > 1) object$start[2] - object$start[1] else NA,
+    nfailed = sum(!ok),
+    range_beta = if (any(ok)) range(object$beta[ok]) else c(NA, NA),
+    range_medexposure = range(object$medexposure)
+  )
+  class(res) <- "summary.ivmw"
+  res
+}
+
+#' @rdname ivmw
+#' @export
+print.summary.ivmw <- function(
+  x,
+  digits = max(3, getOption("digits") - 3),
+  ...
+) {
+  cat(
+    "\nEstimates of", x$par,
+    "in moving windows of the first stage residuals\n\n"
+  )
+  cat("Number of windows:", x$nwindows, "\n")
+  cat("Observations in each window:", x$window, "\n")
+  if (!is.na(x$step)) {
+    cat("Step between windows:", x$step, "\n")
+  }
+  if (x$nfailed > 0) {
+    cat("Windows in which the estimator failed:", x$nfailed, "\n")
+  }
+  cat(
+    "Range of the median exposure:",
+    paste(format(x$range_medexposure, digits = digits), collapse = " to "),
+    "\n"
+  )
+  cat(
+    "Range of the estimates:",
+    paste(format(x$range_beta, digits = digits), collapse = " to "),
+    "\n"
+  )
+  cat(
+    "\nThe windows overlap, so the estimates are not independent and no",
+    "tests of\nheterogeneity or trend are given; see ivxtile() for these.\n\n"
+  )
+  invisible(x)
+}

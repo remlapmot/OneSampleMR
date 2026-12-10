@@ -92,3 +92,25 @@ test_that("Clear error messages", {
     "at least as many instruments"
   )
 })
+
+test_that("summary() methods for ivxtile() and ivmw()", {
+  skip_on_cran()
+  res <- ivxtile(y ~ x + w | z + w, data = dat, nq = 4)
+  smry <- summary(res)
+  expect_s3_class(smry, "summary.ivxtile")
+  # Cochran's Q and the trend test by direct computation
+  wts <- 1 / res$se^2
+  pooled <- sum(wts * res$beta) / sum(wts)
+  expect_equal(smry$heterogeneity[["Q"]], sum(wts * (res$beta - pooled)^2))
+  expect_equal(smry$heterogeneity[["df"]], 3)
+  fit <- lm(beta ~ medexposure, data = res, weights = wts)
+  expect_equal(unname(smry$trend[1]), unname(coef(fit)[2]))
+  expect_output(print(smry), "Cochran's Q")
+  expect_output(print(smry), "Test of trend")
+
+  smry <- summary(ivmw(y ~ x | z, data = dat, window = 1500, step = 100))
+  expect_s3_class(smry, "summary.ivmw")
+  expect_equal(smry$window, 1500)
+  expect_equal(smry$step, 100)
+  expect_output(print(smry), "not independent")
+})

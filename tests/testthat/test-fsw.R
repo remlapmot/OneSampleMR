@@ -1238,3 +1238,14 @@ test_that("fsw() returns an object of class fsw only", {
   )
   expect_identical(class(fsw(object)), "fsw")
 })
+
+test_that("summary() method for fsw()", {
+  object <- ivreg(
+    packs ~ rprice + rincome | salestax + cigtax + packsdiff,
+    data = CigaretteDemand
+  )
+  smry <- summary(fsw(object))
+  expect_s3_class(smry, "summary.fsw")
+  expect_equal(smry$ninstruments, 3)
+  expect_output(print(smry), "L - K \\+ 1 = 2")
+})

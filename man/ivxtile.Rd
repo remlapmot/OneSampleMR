@@ -4,6 +4,8 @@
 \alias{ivxtile}
 \alias{print.ivxtile}
 \alias{plot.ivxtile}
+\alias{summary.ivxtile}
+\alias{print.summary.ivxtile}
 \title{Estimation within Quantiles of the First Stage Residuals}
 \usage{
 ivxtile(
@@ -26,6 +28,10 @@ ivxtile(
   legend = "topleft",
   ...
 )
+
+\method{summary}{ivxtile}(object, ...)
+
+\method{print}{summary.ivxtile}(x, digits = max(3, getOption("digits") - 3), ...)
 }
 \arguments{
 \item{formula, instruments}{formula specification(s) of the model, as for
@@ -59,6 +65,8 @@ limits, extended upwards to leave space for the legend.}
 
 \item{legend}{the position of the legend, as for \code{\link[graphics:legend]{graphics::legend()}}, or
 \code{NULL} for no legend.}
+
+\item{object}{an object of class \code{"ivxtile"}.}
 }
 \value{
 An object of class \code{"ivxtile"}, a data frame with one row for
@@ -87,6 +95,14 @@ The approach relies on an additional assumption, that the effect of the
 instruments on the exposure is the same in each group (the constant
 genetic effect assumption). When it is violated the estimates within the
 groups can be biased (Burgess, 2023).
+
+The \code{summary()} method for \code{"ivxtile"} objects reports, in
+addition to the estimates, two tests based on the estimates in the
+quantile groups, which are independent because the groups are disjoint:
+Cochran's Q test of heterogeneity of the estimates across the groups, and
+a test of trend, the slope of the inverse-variance weighted regression of
+the estimates on the median exposure in each group (Burgess et al.,
+2014). Groups in which the estimator failed are omitted.
 }
 \examples{
 set.seed(12345)
