@@ -1,4 +1,4 @@
-# OneSampleMR (development version)
+# OneSampleMR v0.2.1
 
 * New `fitted()`, `residuals()`, and `predict()` methods for the objects returned by `tsps()` and `tsri()` (see `?"tsps-tsri-predict"`). `predict()` with `newdata` applies the first stage coefficients to the instruments and covariates in `newdata` (and for `tsri()` also uses the exposure) and returns predictions on the response or link scale. The fitted objects now also contain the outcome, fitted values, residuals, and linear predictors.
 
