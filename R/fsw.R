@@ -359,7 +359,7 @@ fsw_common <- function(
     nendog = nendog,
     n = n
   )
-  class(output) <- append("fsw", class(output))
+  class(output) <- "fsw"
   output
 }
 

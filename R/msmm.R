@@ -346,7 +346,7 @@ msmm <- function(
   output$call <- cl
   output$formula <- fml
 
-  class(output) <- append("msmm", class(output))
+  class(output) <- "msmm"
   output
 }
 

@@ -284,7 +284,7 @@ tsps <- function(
     call = cl,
     formula = fml
   )
-  class(output) <- append("tsps", class(output))
+  class(output) <- "tsps"
   output
 }
 

@@ -293,7 +293,7 @@ tsri <- function(
     call = cl,
     formula = fml
   )
-  class(output) <- append("tsri", class(output))
+  class(output) <- "tsri"
   output
 }
 

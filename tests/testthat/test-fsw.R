@@ -1230,3 +1230,11 @@ test_that("p-values use L - K + 1 numerator degrees of freedom", {
   )
   expect_true(all(res[, "Pr(>F)"] > 0.001))
 })
+
+test_that("fsw() returns an object of class fsw only", {
+  object <- ivreg(
+    packs ~ rprice + rincome | salestax + cigtax + packsdiff,
+    data = CigaretteDemand
+  )
+  expect_identical(class(fsw(object)), "fsw")
+})
