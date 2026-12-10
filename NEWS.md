@@ -1,5 +1,7 @@
 # OneSampleMR v0.2.1
 
+* New `causal_effect()` accessor, which returns the estimated causal effect of each exposure with its confidence interval (at any `level`) on the scale on which it is interpreted: the causal risk ratio for `msmm()`, the causal odds ratio for `lsmm()`, and the causal risk ratio, causal odds ratio, or causal effect for `tsps()` and `tsri()` depending on the link function. This avoids accessing the elements of the fitted objects directly.
+
 * New `fitted()`, `residuals()`, and `predict()` methods for the objects returned by `tsps()` and `tsri()` (see `?"tsps-tsri-predict"`). `predict()` with `newdata` applies the first stage coefficients to the instruments and covariates in `newdata` (and for `tsri()` also uses the exposure) and returns predictions on the response or link scale. The fitted objects now also contain the outcome, fitted values, residuals, and linear predictors.
 
 * New `summary()` methods for the objects returned by `ivxtile()`, `ivmw()`, and `fsw()`. The summary for `ivxtile()` adds Cochran's Q test of heterogeneity of the estimates across the quantile groups and a test of trend in the estimates with the median exposure.
