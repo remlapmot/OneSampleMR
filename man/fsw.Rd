@@ -2,6 +2,7 @@
 % Please edit documentation in R/fsw.R
 \name{fsw}
 \alias{fsw}
+\alias{fsw.default}
 \alias{fsw.ivreg}
 \alias{fsw.iv_robust}
 \alias{fsw.fixest}
@@ -9,6 +10,8 @@
 \title{Conditional F-Statistic of Sanderson and Windmeijer (2016)}
 \usage{
 fsw(object)
+
+\method{fsw}{default}(object)
 
 \method{fsw}{ivreg}(object)
 

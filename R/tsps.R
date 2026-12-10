@@ -95,6 +95,13 @@ tsps <- function(
     Formula::as.Formula(formula, instruments)
   }
 
+  check_iv_args(
+    formula,
+    if (missing(instruments)) NULL else instruments,
+    if (missing(data)) NULL else data,
+    t0
+  )
+
   # code from beginning for ivreg::ivreg()
   ## set up model.frame() call
   if (missing(data)) {
@@ -165,6 +172,7 @@ tsps <- function(
 
   exposurenames <- setdiff(xnames, covariatenames)
   instrumentnames <- setdiff(znames, covariatenames)
+  check_iv_data(mf, formula, exposurenames, instrumentnames)
 
   # check for only 1 exposure
   if (length(exposurenames) != 1) {

@@ -86,9 +86,9 @@ test_that("ivmw() fits the estimator in moving windows", {
 })
 
 test_that("Clear error messages", {
-  expect_error(ivxtile(y ~ x, data = dat), "two parts")
+  expect_error(ivxtile(y ~ x, data = dat), "must specify the instruments")
   expect_error(
     ivxtile(y ~ x + w | z, data = dat),
-    "Only 1 exposure variable is allowed"
+    "at least as many instruments"
   )
 })

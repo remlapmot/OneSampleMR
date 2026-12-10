@@ -55,6 +55,18 @@
 #' @export
 fsw <- function(object) UseMethod("fsw", object)
 
+#' @rdname fsw
+#' @export
+fsw.default <- function(object) {
+  stop(
+    "fsw() requires an IV model fitted by ivreg::ivreg(), AER::ivreg(), ",
+    "estimatr::iv_robust(), or fixest::feols(), not an object of class \"",
+    class(object)[1],
+    "\".",
+    call. = FALSE
+  )
+}
+
 #' S3 fsw method for object returned by [ivreg::ivreg()] or [AER::ivreg()]
 #' @rdname fsw
 #' @export
