@@ -91,6 +91,13 @@ lsmm <- function(
     Formula::as.Formula(formula, instruments)
   }
 
+  check_iv_args(
+    formula,
+    if (missing(instruments)) NULL else instruments,
+    if (missing(data)) NULL else data,
+    t0
+  )
+
   # code from beginning for ivreg::ivreg()
   ## set up model.frame() call
   if (missing(data)) {
@@ -129,10 +136,6 @@ lsmm <- function(
   Z <- stats::model.matrix(mtZ, mf, contrasts)
   # end of code from ivreg::ivreg()
 
-  if (!all(Y %in% 0:1)) {
-    stop("The outcome must be binary, i.e. take values 0 or 1.")
-  }
-
   # covariates are the variables in both the exposure and instrument parts
   # of the formula
   xnames <- colnames(X)[-1]
@@ -140,14 +143,10 @@ lsmm <- function(
   covariatenames <- intersect(xnames, znames)
   exposurenames <- setdiff(xnames, covariatenames)
   instrumentnames <- setdiff(znames, covariatenames)
-  if (length(exposurenames) == 0) {
-    stop(
-      "At least one exposure (a variable in the exposure part but not ",
-      "the instrument part of the formula) must be specified."
-    )
-  }
-  if (length(instrumentnames) < length(exposurenames)) {
-    stop("There must be at least as many instruments as exposures.")
+  check_iv_data(mf, formula, exposurenames, instrumentnames)
+
+  if (!all(Y %in% 0:1)) {
+    stop("The outcome must be binary, i.e. take values 0 or 1.")
   }
 
   # association model regressors (with intercept), causal model regressors,

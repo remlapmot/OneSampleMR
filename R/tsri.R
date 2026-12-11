@@ -103,6 +103,13 @@ tsri <- function(
     Formula::as.Formula(formula, instruments)
   }
 
+  check_iv_args(
+    formula,
+    if (missing(instruments)) NULL else instruments,
+    if (missing(data)) NULL else data,
+    t0
+  )
+
   # code from beginning for ivreg::ivreg()
   ## set up model.frame() call
   if (missing(data)) {
@@ -173,6 +180,7 @@ tsri <- function(
 
   exposurenames <- setdiff(xnames, covariatenames)
   instrumentnames <- setdiff(znames, covariatenames)
+  check_iv_data(mf, formula, exposurenames, instrumentnames)
 
   # check for only 1 exposure
   if (length(exposurenames) != 1) {
@@ -286,14 +294,33 @@ tsri <- function(
   estci <- cbind(gmm::coef.gmm(fit), gmm::confint.gmm(fit)$test)
   colnames(estci)[1] <- "Estimate"
 
+  # fitted values and residuals of the second stage model at the final
+  # estimates, and the information needed by predict() with newdata
+  eta <- twostage_eta(gmm::coef.gmm(fit), Zstage1, xvec, covs, "tsri")
+  fitted <- twostage_linkinv(eta, link)
+  model_info <- list(
+    terms_x = stats::delete.response(stats::terms(formula, rhs = 1)),
+    terms_z = stats::delete.response(stats::terms(formula, rhs = 2)),
+    xlevels = stats::.getXlevels(stats::terms(formula), mf),
+    contrasts = contrasts,
+    exposure = exposurenames,
+    instruments = instrumentnames,
+    covariates = covariatenames
+  )
+
   output <- list(
     fit = fit,
     estci = estci,
     link = link,
     call = cl,
-    formula = fml
+    formula = fml,
+    y = unname(Y),
+    fitted.values = fitted,
+    residuals = unname(Y) - fitted,
+    linear.predictors = eta,
+    model_info = model_info
   )
-  class(output) <- append("tsri", class(output))
+  class(output) <- "tsri"
   output
 }
 

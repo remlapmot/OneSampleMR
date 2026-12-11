@@ -82,3 +82,15 @@ test_that("formula() returns a two-part formula when instruments are given separ
   fit <- tsps(Y ~ X, ~ G1 + G2 + G3, data = dat)
   expect_s3_class(formula(fit), "Formula")
 })
+
+test_that("Fitted objects have a single class", {
+  skip_on_cran()
+  expect_identical(class(fits$msmm), "msmm")
+  expect_identical(class(fits$lsmm), "lsmm")
+  expect_identical(class(fits$tsps), "tsps")
+  expect_identical(class(fits$tsri), "tsri")
+  expect_identical(
+    class(msmm(Y ~ X | G1 + G2 + G3, data = dat, estmethod = "tsls")),
+    "msmm"
+  )
+})

@@ -2,13 +2,18 @@
 % Please edit documentation in R/fsw.R
 \name{fsw}
 \alias{fsw}
+\alias{fsw.default}
 \alias{fsw.ivreg}
 \alias{fsw.iv_robust}
 \alias{fsw.fixest}
+\alias{summary.fsw}
+\alias{print.summary.fsw}
 \alias{print.fsw}
 \title{Conditional F-Statistic of Sanderson and Windmeijer (2016)}
 \usage{
 fsw(object)
+
+\method{fsw}{default}(object)
 
 \method{fsw}{ivreg}(object)
 
@@ -16,20 +21,20 @@ fsw(object)
 
 \method{fsw}{fixest}(object)
 
+\method{summary}{fsw}(object, ...)
+
+\method{print}{summary.fsw}(x, digits = getOption("digits"), ...)
+
 \method{print}{fsw}(x, digits = getOption("digits"), ...)
 }
 \arguments{
-\item{object}{An object of class \code{"ivreg"} / \code{"iv_robust"} /
-\code{"fixest"} containing the results of an IV model fitted by
-\code{\link[ivreg:ivreg]{ivreg::ivreg()}} / \code{\link[AER:ivreg]{AER::ivreg()}} / \code{\link[estimatr:iv_robust]{estimatr::iv_robust()}} /
-\code{\link[fixest:feols]{fixest::feols()}} for which to calculate the conditional
-F-statistics for each endogenous variable.}
+\item{object}{an object of class \code{"fsw"}.}
+
+\item{...}{further arguments passed to or from other methods.}
 
 \item{x}{an object of class "\link{fsw}".}
 
 \item{digits}{minimal number of significant digits, see print.default.}
-
-\item{...}{further arguments passed to or from other methods.}
 }
 \value{
 An object of class \code{"fsw"} with the following elements:
@@ -47,6 +52,13 @@ variables.}
 \code{fsw} calculates the conditional F-statistic of
 Sanderson and Windmeijer (2016) for each endogenous variable
 in the model.
+}
+\details{
+The \code{summary()} method for \code{"fsw"} objects reports the
+conditional F-statistics together with the numbers of observations,
+exposures (K), and excluded instruments (L), and notes that the
+statistics can be compared with the Stock and Yogo (2005) critical values
+for a single endogenous variable with L - K + 1 instruments.
 }
 \examples{
 set.seed(12345)

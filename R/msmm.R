@@ -186,6 +186,13 @@ msmm <- function(
     Formula::as.Formula(formula, instruments)
   }
 
+  check_iv_args(
+    formula,
+    if (missing(instruments)) NULL else instruments,
+    if (missing(data)) NULL else data,
+    t0
+  )
+
   # code from beginning for ivreg::ivreg()
   ## set up model.frame() call
   if (missing(data)) {
@@ -256,12 +263,8 @@ msmm <- function(
   # of the formula
   covariatenames <- intersect(xnames, colnames(Z)[-1])
   exposurenames <- setdiff(xnames, covariatenames)
-  if (length(exposurenames) == 0) {
-    stop(
-      "At least one exposure (a variable in the exposure part but not ",
-      "the instrument part of the formula) must be specified."
-    )
-  }
+  instrumentnames <- setdiff(colnames(Z)[-1], covariatenames)
+  check_iv_data(mf, formula, exposurenames, instrumentnames)
 
   estmethod <- match.arg(estmethod, c("gmm", "gmmalt", "tsls", "tslsalt"))
 
@@ -346,7 +349,7 @@ msmm <- function(
   output$call <- cl
   output$formula <- fml
 
-  class(output) <- append("msmm", class(output))
+  class(output) <- "msmm"
   output
 }
 

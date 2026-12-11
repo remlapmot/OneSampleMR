@@ -55,6 +55,18 @@
 #' @export
 fsw <- function(object) UseMethod("fsw", object)
 
+#' @rdname fsw
+#' @export
+fsw.default <- function(object) {
+  stop(
+    "fsw() requires an IV model fitted by ivreg::ivreg(), AER::ivreg(), ",
+    "estimatr::iv_robust(), or fixest::feols(), not an object of class \"",
+    class(object)[1],
+    "\".",
+    call. = FALSE
+  )
+}
+
 #' S3 fsw method for object returned by [ivreg::ivreg()] or [AER::ivreg()]
 #' @rdname fsw
 #' @export
@@ -359,7 +371,7 @@ fsw_common <- function(
     nendog = nendog,
     n = n
   )
-  class(output) <- append("fsw", class(output))
+  class(output) <- "fsw"
   output
 }
 
@@ -546,6 +558,51 @@ fsw_wald_test <- function(restricted, unrestricted, nendog) {
   return(cbind(fsw, fswdf, fswresdf, fswp))
 }
 
+
+#' @rdname fsw
+#' @param object an object of class `"fsw"`.
+#' @details The `summary()` method for `"fsw"` objects reports the
+#' conditional F-statistics together with the numbers of observations,
+#' exposures (K), and excluded instruments (L), and notes that the
+#' statistics can be compared with the Stock and Yogo (2005) critical values
+#' for a single endogenous variable with L - K + 1 instruments.
+#' @export
+summary.fsw <- function(object, ...) {
+  res <- list(
+    fswres = object$fswres,
+    n = object$n,
+    nendog = object$nendog,
+    ninstruments = unname(object$fswres[1, "d.f."]) + object$nendog - 1
+  )
+  class(res) <- "summary.fsw"
+  res
+}
+
+#' @rdname fsw
+#' @export
+print.summary.fsw <- function(x, digits = getOption("digits"), ...) {
+  cat("\nModel sample size: ", x$n, "\n")
+  cat("Number of exposures (K): ", x$nendog, "\n")
+  cat("Number of excluded instruments (L): ", x$ninstruments, "\n")
+  cat("\nSanderson-Windmeijer conditional F-statistics:\n")
+  stats::printCoefmat(
+    x$fswres,
+    cs.ind = 2L:3L,
+    tst.ind = 1L,
+    has.Pvalue = TRUE,
+    P.values = TRUE,
+    digits = digits,
+    ...
+  )
+  cat(
+    "\nThe conditional F-statistics can be compared with the Stock and Yogo",
+    "(2005)\ncritical values for a single endogenous variable with",
+    "L - K + 1 =",
+    x$ninstruments - x$nendog + 1,
+    "instruments.\n\n"
+  )
+  invisible(x)
+}
 
 #' S3 method for class 'fsw'
 #' @param x an object of class "[fsw]".

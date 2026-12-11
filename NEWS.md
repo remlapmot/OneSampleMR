@@ -1,3 +1,17 @@
+# OneSampleMR v0.2.1
+
+* New `causal_effect()` accessor, which returns the estimated causal effect of each exposure with its confidence interval (at any `level`) on the scale on which it is interpreted: the causal risk ratio for `msmm()`, the causal odds ratio for `lsmm()`, and the causal risk ratio, causal odds ratio, or causal effect for `tsps()` and `tsri()` depending on the link function. This avoids accessing the elements of the fitted objects directly.
+
+* New `fitted()`, `residuals()`, and `predict()` methods for the objects returned by `tsps()` and `tsri()` (see `?"tsps-tsri-predict"`). `predict()` with `newdata` applies the first stage coefficients to the instruments and covariates in `newdata` (and for `tsri()` also uses the exposure) and returns predictions on the response or link scale. The fitted objects now also contain the outcome, fitted values, residuals, and linear predictors.
+
+* New `summary()` methods for the objects returned by `ivxtile()`, `ivmw()`, and `fsw()`. The summary for `ivxtile()` adds Cochran's Q test of heterogeneity of the estimates across the quantile groups and a test of trend in the estimates with the median exposure.
+
+* All the functions now check their inputs and give informative error messages, for example when the formula does not specify any instruments, there are fewer instruments than exposures, `data` is not a data frame, a variable in the formula is not in `data`, the outcome or an exposure is not numeric, there are no complete observations, `t0` is not numeric, or the `estimator`, `nq`, `window`, or `step` arguments of `ivxtile()` and `ivmw()` are invalid. The `formula` argument must now be a formula rather than a character string. `fsw()` gives a clear error for unsupported model objects.
+
+* `ivxtile()` and `ivmw()` now give a warning, including the first error message, when the estimator fails in some of the quantile groups or windows.
+
+* The objects returned by `msmm()`, `tsps()`, `tsri()`, and `fsw()` now have a single class (`"msmm"`, `"tsps"`, `"tsri"`, or `"fsw"`) instead of also having class `"list"`, consistent with `lsmm()`.
+
 # OneSampleMR v0.2.0
 
 * New functions `ivxtile()` and `ivmw()` explore whether the causal effect varies with the level of the exposure, as described by Burgess et al. (2014), by fitting an IV estimator (`ivreg::ivreg()`, `msmm()`, `lsmm()`, `tsps()`, or `tsri()`) within quantile groups of the first stage residuals or within moving windows of observations ordered by the first stage residuals. They have `print()` and `plot()` methods (the `plot()` methods have `ylim` and `legend` arguments) and are the equivalents of the `ivxtile` and `ivmw` commands in the Stata package ivonesamplemr.

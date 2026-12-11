@@ -68,14 +68,27 @@ ivxtile <- function(
   par = NULL,
   ...
 ) {
-  setup <- nonlinear_setup(formula, instruments, data, par)
+  setup <- nonlinear_setup(formula, instruments, data, par, estimator)
+  check_count(nq, "nq", 2)
+  if (nq > length(setup$res)) {
+    stop(
+      "nq must not be larger than the number of observations, ",
+      length(setup$res),
+      ".",
+      call. = FALSE
+    )
+  }
   group <- xtile(setup$res, nq)
 
-  out <- lapply(seq_len(nq), function(q) {
+  fits <- lapply(seq_len(nq), function(q) {
     rows <- which(group == q)
     nonlinear_fit(setup, rows, estimator, ...)
   })
-  out <- data.frame(quantile = seq_len(nq), do.call(rbind, out))
+  nonlinear_warn(fits, "quantile groups")
+  out <- data.frame(
+    quantile = seq_len(nq),
+    do.call(rbind, lapply(fits, `[[`, "row"))
+  )
   structure(
     out,
     class = c("ivxtile", "data.frame"),
@@ -137,22 +150,36 @@ ivmw <- function(
   par = NULL,
   ...
 ) {
-  setup <- nonlinear_setup(formula, instruments, data, par)
+  if (missing(window)) {
+    stop(
+      "window, the number of observations in each window, must be specified.",
+      call. = FALSE
+    )
+  }
+  setup <- nonlinear_setup(formula, instruments, data, par, estimator)
   n <- length(setup$res)
+  check_count(window, "window", 1)
+  check_count(step, "step", 1)
   if (window > n) {
-    stop("window must not be larger than the number of observations, ", n, ".")
+    stop(
+      "window must not be larger than the number of observations, ",
+      n,
+      ".",
+      call. = FALSE
+    )
   }
   ord <- order(setup$res)
   starts <- seq(1, n - window + 1, by = step)
 
-  out <- lapply(starts, function(s) {
+  fits <- lapply(starts, function(s) {
     rows <- ord[s:(s + window - 1)]
     nonlinear_fit(setup, rows, estimator, ...)
   })
+  nonlinear_warn(fits, "windows")
   out <- data.frame(
     start = starts,
     end = starts + window - 1,
-    do.call(rbind, out)
+    do.call(rbind, lapply(fits, `[[`, "row"))
   )
   structure(
     out,
@@ -187,17 +214,21 @@ xtile <- function(x, nq) {
 
 # Fit the first stage regression and identify the exposure and parameter
 # for ivxtile() and ivmw().
-nonlinear_setup <- function(formula, instruments, data, par) {
+nonlinear_setup <- function(formula, instruments, data, par, estimator) {
+  if (missing(data)) {
+    stop("data must be specified.", call. = FALSE)
+  }
+  if (!is.function(estimator)) {
+    stop(
+      "estimator must be a function, e.g. ivreg::ivreg, msmm, or tsps.",
+      call. = FALSE
+    )
+  }
+  check_iv_args(formula, if (missing(instruments)) NULL else instruments, data)
   if (!missing(instruments)) {
     formula <- Formula::as.Formula(formula, instruments)
   } else {
     formula <- Formula::as.Formula(formula)
-  }
-  if (length(formula)[2L] != 2L) {
-    stop(
-      "formula must have two parts on the right hand side, ",
-      "e.g. y ~ x + w | z1 + z2 + w."
-    )
   }
   # complete cases of the model variables
   mf <- stats::model.frame(formula, data = data)
@@ -208,8 +239,9 @@ nonlinear_setup <- function(formula, instruments, data, par) {
   znames <- colnames(Z)[-1]
   covariatenames <- intersect(xnames, znames)
   exposure <- setdiff(xnames, covariatenames)
+  check_iv_data(mf, formula, exposure, setdiff(znames, covariatenames))
   if (length(exposure) != 1) {
-    stop("Only 1 exposure variable is allowed.")
+    stop("Only 1 exposure variable is allowed.", call. = FALSE)
   }
   if (is.null(par)) {
     par <- exposure
@@ -231,9 +263,13 @@ nonlinear_setup <- function(formula, instruments, data, par) {
 nonlinear_fit <- function(setup, rows, estimator, ...) {
   beta <- NA_real_
   se <- NA_real_
+  error <- NULL
   fit <- tryCatch(
     estimator(setup$formula, data = setup$data[rows, , drop = FALSE], ...),
-    error = function(e) NULL
+    error = function(e) {
+      error <<- conditionMessage(e)
+      NULL
+    }
   )
   if (!is.null(fit)) {
     est <- stats::coef(fit)
@@ -249,7 +285,7 @@ nonlinear_fit <- function(setup, rows, estimator, ...) {
     beta <- unname(est[setup$par])
     se <- sqrt(unname(diag(stats::vcov(fit))[setup$par]))
   }
-  data.frame(
+  row <- data.frame(
     n = length(rows),
     beta = beta,
     se = se,
@@ -257,6 +293,27 @@ nonlinear_fit <- function(setup, rows, estimator, ...) {
     lowci = beta - 1.96 * se,
     uppci = beta + 1.96 * se
   )
+  list(row = row, error = error)
+}
+
+# Warn if the estimator failed in any of the quantile groups or windows.
+nonlinear_warn <- function(fits, what) {
+  errors <- lapply(fits, `[[`, "error")
+  failed <- !vapply(errors, is.null, logical(1))
+  if (any(failed)) {
+    warning(
+      "The estimator failed in ",
+      sum(failed),
+      " of the ",
+      length(fits),
+      " ",
+      what,
+      ", for which the estimates are NA. The first error was: ",
+      errors[[which(failed)[1]]],
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
 }
 
 #' @rdname ivxtile
@@ -349,5 +406,143 @@ nonlinear_plot <- function(x, xlab, ylab, ylim, legend, ...) {
       bty = "n"
     )
   }
+  invisible(x)
+}
+
+#' @rdname ivxtile
+#' @param object an object of class `"ivxtile"`.
+#' @details The `summary()` method for `"ivxtile"` objects reports, in
+#' addition to the estimates, two tests based on the estimates in the
+#' quantile groups, which are independent because the groups are disjoint:
+#' Cochran's Q test of heterogeneity of the estimates across the groups, and
+#' a test of trend, the slope of the inverse-variance weighted regression of
+#' the estimates on the median exposure in each group (Burgess et al.,
+#' 2014). Groups in which the estimator failed are omitted.
+#' @export
+summary.ivxtile <- function(object, ...) {
+  ok <- !is.na(object$beta) & !is.na(object$se) & object$se > 0
+  beta <- object$beta[ok]
+  w <- 1 / object$se[ok]^2
+  k <- sum(ok)
+  heterogeneity <- NULL
+  trend <- NULL
+  if (k >= 2) {
+    pooled <- sum(w * beta) / sum(w)
+    q <- sum(w * (beta - pooled)^2)
+    heterogeneity <- c(Q = q, df = k - 1, p = stats::pchisq(q, k - 1, lower.tail = FALSE))
+    m <- cbind(1, object$medexposure[ok])
+    v <- solve(crossprod(m, w * m))
+    slope <- drop(v %*% crossprod(m, w * beta))[2]
+    se <- sqrt(v[2, 2])
+    trend <- c(
+      Estimate = slope,
+      `Std. Error` = se,
+      `z value` = slope / se,
+      `Pr(>|z|)` = 2 * stats::pnorm(-abs(slope / se))
+    )
+  }
+  res <- list(
+    estimates = as.data.frame(object),
+    par = attr(object, "par"),
+    heterogeneity = heterogeneity,
+    trend = trend
+  )
+  class(res) <- "summary.ivxtile"
+  res
+}
+
+#' @rdname ivxtile
+#' @export
+print.summary.ivxtile <- function(
+  x,
+  digits = max(3, getOption("digits") - 3),
+  ...
+) {
+  cat(
+    "\nEstimates of", x$par,
+    "within quantiles of the first stage residuals:\n\n"
+  )
+  print(x$estimates, digits = digits, row.names = FALSE)
+  if (!is.null(x$heterogeneity)) {
+    cat(
+      "\nCochran's Q test of heterogeneity across the quantile groups:\nQ = ",
+      format(x$heterogeneity[["Q"]], digits = digits),
+      " on ",
+      x$heterogeneity[["df"]],
+      " degrees of freedom, p-value: ",
+      format.pval(x$heterogeneity[["p"]], digits = digits),
+      "\n",
+      sep = ""
+    )
+    cat(
+      "\nTest of trend (inverse-variance weighted regression of the",
+      "estimates on the median exposure):\n"
+    )
+    stats::printCoefmat(
+      matrix(x$trend, nrow = 1, dimnames = list("slope", names(x$trend))),
+      digits = digits,
+      ...
+    )
+  }
+  cat("\n")
+  invisible(x)
+}
+
+#' @rdname ivmw
+#' @param object an object of class `"ivmw"`.
+#' @details The `summary()` method for `"ivmw"` objects describes the
+#' windows and the range of the estimates. Because the windows overlap, the
+#' estimates are not independent, so no tests of heterogeneity or trend are
+#' given; use [ivxtile()] for these.
+#' @export
+summary.ivmw <- function(object, ...) {
+  ok <- !is.na(object$beta)
+  res <- list(
+    estimates = as.data.frame(object),
+    par = attr(object, "par"),
+    nwindows = nrow(object),
+    window = object$n[1],
+    step = if (nrow(object) > 1) object$start[2] - object$start[1] else NA,
+    nfailed = sum(!ok),
+    range_beta = if (any(ok)) range(object$beta[ok]) else c(NA, NA),
+    range_medexposure = range(object$medexposure)
+  )
+  class(res) <- "summary.ivmw"
+  res
+}
+
+#' @rdname ivmw
+#' @export
+print.summary.ivmw <- function(
+  x,
+  digits = max(3, getOption("digits") - 3),
+  ...
+) {
+  cat(
+    "\nEstimates of", x$par,
+    "in moving windows of the first stage residuals\n\n"
+  )
+  cat("Number of windows:", x$nwindows, "\n")
+  cat("Observations in each window:", x$window, "\n")
+  if (!is.na(x$step)) {
+    cat("Step between windows:", x$step, "\n")
+  }
+  if (x$nfailed > 0) {
+    cat("Windows in which the estimator failed:", x$nfailed, "\n")
+  }
+  cat(
+    "Range of the median exposure:",
+    paste(format(x$range_medexposure, digits = digits), collapse = " to "),
+    "\n"
+  )
+  cat(
+    "Range of the estimates:",
+    paste(format(x$range_beta, digits = digits), collapse = " to "),
+    "\n"
+  )
+  cat(
+    "\nThe windows overlap, so the estimates are not independent and no",
+    "tests of\nheterogeneity or trend are given; see ivxtile() for these.\n\n"
+  )
   invisible(x)
 }

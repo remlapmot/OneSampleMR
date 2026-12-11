@@ -8,3 +8,5 @@ dev:
     Rscript -e "pak::local_install_dev_deps()"
 build: docs
     Rscript -e "devtools::build()"
+test:
+    Rscript -e "devtools::test()"
