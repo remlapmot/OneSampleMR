@@ -153,5 +153,5 @@ nobs(fit)
 #> [1] 1000
 formula(fit)
 #> Y ~ X | G1 + G2 + G3
-#> <environment: 0x63273fbf7358>
+#> <environment: 0x5e28a9fb9da8>
 ```
