@@ -1,5 +1,84 @@
 # Changelog
 
+## OneSampleMR v0.2.1
+
+CRAN release: 2026-12-10
+
+- New
+  [`causal_effect()`](https://remlapmot.github.io/OneSampleMR/reference/causal_effect.md)
+  accessor, which returns the estimated causal effect of each exposure
+  with its confidence interval (at any `level`) on the scale on which it
+  is interpreted: the causal risk ratio for
+  [`msmm()`](https://remlapmot.github.io/OneSampleMR/reference/msmm.md),
+  the causal odds ratio for
+  [`lsmm()`](https://remlapmot.github.io/OneSampleMR/reference/lsmm.md),
+  and the causal risk ratio, causal odds ratio, or causal effect for
+  [`tsps()`](https://remlapmot.github.io/OneSampleMR/reference/tsps.md)
+  and
+  [`tsri()`](https://remlapmot.github.io/OneSampleMR/reference/tsri.md)
+  depending on the link function. This avoids accessing the elements of
+  the fitted objects directly.
+
+- New [`fitted()`](https://rdrr.io/r/stats/fitted.values.html),
+  [`residuals()`](https://rdrr.io/r/stats/residuals.html), and
+  [`predict()`](https://rdrr.io/r/stats/predict.html) methods for the
+  objects returned by
+  [`tsps()`](https://remlapmot.github.io/OneSampleMR/reference/tsps.md)
+  and
+  [`tsri()`](https://remlapmot.github.io/OneSampleMR/reference/tsri.md)
+  (see
+  [`?"tsps-tsri-predict"`](https://remlapmot.github.io/OneSampleMR/reference/tsps-tsri-predict.md)).
+  [`predict()`](https://rdrr.io/r/stats/predict.html) with `newdata`
+  applies the first stage coefficients to the instruments and covariates
+  in `newdata` (and for
+  [`tsri()`](https://remlapmot.github.io/OneSampleMR/reference/tsri.md)
+  also uses the exposure) and returns predictions on the response or
+  link scale. The fitted objects now also contain the outcome, fitted
+  values, residuals, and linear predictors.
+
+- New [`summary()`](https://rdrr.io/r/base/summary.html) methods for the
+  objects returned by
+  [`ivxtile()`](https://remlapmot.github.io/OneSampleMR/reference/ivxtile.md),
+  [`ivmw()`](https://remlapmot.github.io/OneSampleMR/reference/ivmw.md),
+  and
+  [`fsw()`](https://remlapmot.github.io/OneSampleMR/reference/fsw.md).
+  The summary for
+  [`ivxtile()`](https://remlapmot.github.io/OneSampleMR/reference/ivxtile.md)
+  adds Cochran’s Q test of heterogeneity of the estimates across the
+  quantile groups and a test of trend in the estimates with the median
+  exposure.
+
+- All the functions now check their inputs and give informative error
+  messages, for example when the formula does not specify any
+  instruments, there are fewer instruments than exposures, `data` is not
+  a data frame, a variable in the formula is not in `data`, the outcome
+  or an exposure is not numeric, there are no complete observations,
+  `t0` is not numeric, or the `estimator`, `nq`, `window`, or `step`
+  arguments of
+  [`ivxtile()`](https://remlapmot.github.io/OneSampleMR/reference/ivxtile.md)
+  and
+  [`ivmw()`](https://remlapmot.github.io/OneSampleMR/reference/ivmw.md)
+  are invalid. The `formula` argument must now be a formula rather than
+  a character string.
+  [`fsw()`](https://remlapmot.github.io/OneSampleMR/reference/fsw.md)
+  gives a clear error for unsupported model objects.
+
+- [`ivxtile()`](https://remlapmot.github.io/OneSampleMR/reference/ivxtile.md)
+  and
+  [`ivmw()`](https://remlapmot.github.io/OneSampleMR/reference/ivmw.md)
+  now give a warning, including the first error message, when the
+  estimator fails in some of the quantile groups or windows.
+
+- The objects returned by
+  [`msmm()`](https://remlapmot.github.io/OneSampleMR/reference/msmm.md),
+  [`tsps()`](https://remlapmot.github.io/OneSampleMR/reference/tsps.md),
+  [`tsri()`](https://remlapmot.github.io/OneSampleMR/reference/tsri.md),
+  and
+  [`fsw()`](https://remlapmot.github.io/OneSampleMR/reference/fsw.md)
+  now have a single class (`"msmm"`, `"tsps"`, `"tsri"`, or `"fsw"`)
+  instead of also having class `"list"`, consistent with
+  [`lsmm()`](https://remlapmot.github.io/OneSampleMR/reference/lsmm.md).
+
 ## OneSampleMR v0.2.0
 
 CRAN release: 2026-11-24

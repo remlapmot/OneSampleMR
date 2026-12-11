@@ -8,6 +8,9 @@
 ``` r
 fsw(object)
 
+# Default S3 method
+fsw(object)
+
 # S3 method for class 'ivreg'
 fsw(object)
 
@@ -18,6 +21,12 @@ fsw(object)
 fsw(object)
 
 # S3 method for class 'fsw'
+summary(object, ...)
+
+# S3 method for class 'summary.fsw'
+print(x, digits = getOption("digits"), ...)
+
+# S3 method for class 'fsw'
 print(x, digits = getOption("digits"), ...)
 ```
 
@@ -25,15 +34,11 @@ print(x, digits = getOption("digits"), ...)
 
 - object:
 
-  An object of class `"ivreg"` / `"iv_robust"` / `"fixest"` containing
-  the results of an IV model fitted by
-  [`ivreg::ivreg()`](https://zeileis.github.io/ivreg/reference/ivreg.html)
-  / [`AER::ivreg()`](https://rdrr.io/pkg/AER/man/ivreg.html) /
-  [`estimatr::iv_robust()`](https://declaredesign.org/r/estimatr/reference/iv_robust.html)
-  /
-  [`fixest::feols()`](https://lrberge.github.io/fixest/reference/feols.html)
-  for which to calculate the conditional F-statistics for each
-  endogenous variable.
+  an object of class `"fsw"`.
+
+- ...:
+
+  further arguments passed to or from other methods.
 
 - x:
 
@@ -42,10 +47,6 @@ print(x, digits = getOption("digits"), ...)
 - digits:
 
   minimal number of significant digits, see print.default.
-
-- ...:
-
-  further arguments passed to or from other methods.
 
 ## Value
 
@@ -68,6 +69,15 @@ An object of class `"fsw"` with the following elements:
 - n:
 
   the sample size used for the fitted model.
+
+## Details
+
+The [`summary()`](https://rdrr.io/r/base/summary.html) method for
+`"fsw"` objects reports the conditional F-statistics together with the
+numbers of observations, exposures (K), and excluded instruments (L),
+and notes that the statistics can be compared with the Stock and Yogo
+(2005) critical values for a single endogenous variable with L - K + 1
+instruments.
 
 ## References
 

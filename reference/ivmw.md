@@ -33,6 +33,12 @@ plot(
   legend = "topleft",
   ...
 )
+
+# S3 method for class 'ivmw'
+summary(object, ...)
+
+# S3 method for class 'summary.ivmw'
+print(x, digits = max(3, getOption("digits") - 3), ...)
 ```
 
 ## Arguments
@@ -106,6 +112,10 @@ plot(
   [`graphics::legend()`](https://rdrr.io/r/graphics/legend.html), or
   `NULL` for no legend.
 
+- object:
+
+  an object of class `"ivmw"`.
+
 ## Value
 
 An object of class `"ivmw"`, a data frame with one row for each window
@@ -129,6 +139,13 @@ The approach relies on the same additional assumption as
 [`ivxtile()`](https://remlapmot.github.io/OneSampleMR/reference/ivxtile.md),
 that the effect of the instruments on the exposure is the same in each
 window (Burgess, 2023).
+
+The [`summary()`](https://rdrr.io/r/base/summary.html) method for
+`"ivmw"` objects describes the windows and the range of the estimates.
+Because the windows overlap, the estimates are not independent, so no
+tests of heterogeneity or trend are given; use
+[`ivxtile()`](https://remlapmot.github.io/OneSampleMR/reference/ivxtile.md)
+for these.
 
 ## References
 
